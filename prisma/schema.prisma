@@ -1,0 +1,71 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider               = "prisma-client-js"
+  output                 = "../src/generated/prisma"
+  generatedFileExtension = "ts"
+  importFileExtension    = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserType {
+  B2C
+  B2G
+}
+
+enum LeadStatus {
+  OPEN
+  CLOSED
+  CANCELED
+}
+
+model User {
+  id       Int     @id @default(autoincrement())
+  fullname String?
+  email    String  @unique
+
+  lead_id Int?  @unique
+  lead    Lead? @relation(fields: [lead_id], references: [id])
+
+  type        UserType
+  reservation Reservation[]
+  Document    Document[]
+}
+
+model Lead {
+  id Int @id @default(autoincrement())
+
+  unitNo     String
+  profile_id String
+
+  status   LeadStatus @default(OPEN)
+  user     User?
+  Document Document[]
+}
+
+model Reservation {
+  id             Int    @id @default(autoincrement())
+  reservation_id String @unique
+  status         String
+  unit_no        String
+  user_id        Int
+  user           User   @relation(fields: [user_id], references: [id])
+}
+
+model Document {
+  id            String @id
+  document_id   String @unique
+  document_name String
+  user_id       Int
+  user          User   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  lead_id       Int
+  lead          Lead   @relation(fields: [lead_id], references: [id], onDelete: Cascade)
+}
